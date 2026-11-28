@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أروما كافيه | نظام إدارة الكوفي شوب</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo for Arabic & Plus Jakarta Sans for English -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js for Reports -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        arabic: ['Cairo', 'sans-serif'],
+                        english: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        coffee: {
+                            50: '#fdf8f6',
+                            100: '#f2e8e5',
+                            200: '#eaddd7',
+                            300: '#e0cec7',
+                            400: '#d2bab0',
+                            500: '#a77b68',
+                            600: '#8a5a44',
+                            700: '#6f4532',
+                            800: '#543324',
+                            900: '#3b2318',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for smooth UX */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(167, 123, 104, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(138, 90, 68, 0.7);
+        }
+        
+        /* Font switching based on direction */
+        html[dir="rtl"] body {
+            font-family: 'Cairo', sans-serif;
+        }
+        html[dir="ltr"] body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* Print styles for receipt */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #receipt-modal-content, #receipt-modal-content * {
+                visibility: visible;
+            }
+            #receipt-modal-content {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 dark:bg-stone-950 dark:text-stone-100 transition-colors duration-300 antialiased selection:bg-coffee-600 selection:text-white overflow-x-hidden">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-11/12 max-w-sm"></div>
+
+    <!-- App Wrapper -->
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Desktop Sidebar -->
+        <aside class="hidden md:flex flex-col w-64 bg-white dark:bg-stone-900 border-e border-stone-200 dark:border-stone-800 transition-colors duration-300 z-20">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3 p-6 border-b border-stone-100 dark:border-stone-800">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-coffee-600 to-coffee-800 flex items-center justify-center text-white shadow-md shadow-coffee-600/20">
+                    <i data-lucide="coffee" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-stone-900 dark:text-white" data-i18n="appName">أروما كافيه</h1>
+                    <p class="text-xs text-stone-500 dark:text-stone-400" data-i18n="appSubtitle">نظام إدارة المبيعات</p>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+                <button onclick="switchTab('pos')" id="nav-pos" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-coffee-600 text-white shadow-sm">
+                    <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    <span data-i18n="navPos">نقطة البيع (الطلبات)</span>
+                </button>
+                <button onclick="switchTab('products')" id="nav-products" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all">
+                    <i data-lucide="cup-soda" class="w-5 h-5"></i>
+                    <span data-i18n="navProducts">قائمة المنتجات</span>
+                </button>
+                <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    <span data-i18n="navReports">التقارير والمبيعات</span>
+                </button>
+                <button onclick="switchTab('account')" id="nav-account" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all">
+                    <i data-lucide="user-cog" class="w-5 h-5"></i>
+                    <span data-i18n="navAccount">الحساب والإعدادات</span>
+                </button>
+            </nav>
+
+            <!-- Sidebar Footer / Quick Toggles -->
+            <div class="p-4 border-t border-stone-100 dark:border-stone-800 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <button onclick="toggleTheme()" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors">
+                        <i data-lucide="moon" id="theme-icon-desktop" class="w-4 h-4"></i>
+                        <span id="theme-text-desktop" data-i18n="darkMode">الوضع الداكن</span>
+                    </button>
+                    <button onclick="toggleLanguage()" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors">
+                        <i data-lucide="languages" class="w-4 h-4"></i>
+                        <span id="lang-text-desktop">English</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col h-full overflow-hidden relative">
+            
+            <!-- Mobile Header -->
+            <header class="md:hidden flex items-center justify-between px-4 py-3 bg-white dark:bg-stone-900 border-b border-stone-200 dark:border-stone-800 z-20">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-coffee-600 to-coffee-800 flex items-center justify-center text-white">
+                        <i data-lucide="coffee" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base text-stone-900 dark:text-white leading-tight" data-i18n="appName">أروما كافيه</h1>
+                        <p class="text-[11px] text-stone-500 dark:text-stone-400" id="mobile-page-title" data-i18n="navPos">نقطة البيع</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleTheme()" class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200" aria-label="Toggle Theme">
+                        <i data-lucide="moon" id="theme-icon-mobile" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-bold">
+                        <span id="lang-text-mobile">EN</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Views Container -->
+            <main class="flex-1 overflow-y-auto pb-20 md:pb-0">
+                
+                <!-- ==================== 1. POS / ORDERS VIEW ==================== -->
+                <section id="view-pos" class="h-full flex flex-col lg:flex-row">
+                    
+                    <!-- Left/Main: Menu Selection -->
+                    <div class="flex-1 flex flex-col h-full overflow-hidden p-4 lg:p-6">
+                        <!-- Search & Categories Header -->
+                        <div class="space-y-4 mb-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <h2 class="text-xl lg:text-2xl font-bold text-stone-900 dark:text-white" data-i18n="posTitle">قائمة الطلبات</h2>
+                                    <p class="text-xs lg:text-sm text-stone-500 dark:text-stone-400" data-i18n="posSubtitle">اختر المشروبات والمأكولات لإضافتها للفاتورة</p>
+                                </div>
+                                <!-- Search Bar -->
+                                <div class="relative w-full sm:w-64">
+                                    <i data-lucide="search" class="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3.5 text-stone-400"></i>
+                                    <input type="text" id="pos-search" oninput="renderPosMenu()" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث عن منتج..." 
+                                        class="w-full ps-10 pe-4 py-2.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600 transition-all">
+                                </div>
+                            </div>
+
+                            <!-- Category Pills -->
+                            <div id="pos-categories" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                                <!-- Rendered via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Products Grid -->
+                        <div id="pos-products-grid" class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 content-start pe-1">
+                            <!-- Rendered via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Right/Drawer: Current Order Cart -->
+                    <div id="cart-panel" class="fixed inset-0 z-40 lg:static lg:z-auto lg:w-96 xl:w-[420px] bg-white dark:bg-stone-900 border-s border-stone-200 dark:border-stone-800 flex flex-col transition-transform duration-300 translate-y-full lg:translate-y-0">
+                        
+                        <!-- Cart Header -->
+                        <div class="p-4 lg:p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-lg bg-coffee-100 dark:bg-coffee-900/40 text-coffee-700 dark:text-coffee-400 flex items-center justify-center">
+                                    <i data-lucide="receipt" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-base text-stone-900 dark:text-white" data-i18n="currentOrder">الطلب الحالي</h3>
+                                    <span class="text-xs text-stone-500 dark:text-stone-400" id="order-number-display">#ORD-1001</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="clearCart()" class="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors" title="Clear Cart">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="toggleMobileCart(false)" class="lg:hidden p-2 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg">
+                                    <i data-lucide="x" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Order Type & Table Selector -->
+                        <div class="p-3 bg-stone-50 dark:bg-stone-950/50 border-b border-stone-100 dark:border-stone-800 flex gap-2">
+                            <select id="order-type" class="flex-1 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                                <option value="dine_in" data-i18n="dineIn">محلي (طاولة)</option>
+                                <option value="takeaway" data-i18n="takeaway">سفري (Takeaway)</option>
+                            </select>
+                            <select id="table-number" class="w-28 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                                <option value="T-01">طاولة 1</option>
+                                <option value="T-02">طاولة 2</option>
+                                <option value="T-03">طاولة 3</option>
+                                <option value="T-04">طاولة 4</option>
+                                <option value="T-05">طاولة 5</option>
+                            </select>
+                        </div>
+
+                        <!-- Cart Items List -->
+                        <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-3">
+                            <!-- Rendered via JS -->
+                        </div>
+
+                        <!-- Cart Summary & Checkout -->
+                        <div class="p-4 lg:p-5 bg-stone-50 dark:bg-stone-950/60 border-t border-stone-200 dark:border-stone-800 space-y-3">
+                            <div class="space-y-1.5 text-sm">
+                                <div class="flex justify-between text-stone-500 dark:text-stone-400">
+                                    <span data-i18n="subtotal">المجموع الفرعي</span>
+                                    <span id="cart-subtotal" class="font-semibold">0.00 ر.س</span>
+                                </div>
+                                <div class="flex justify-between text-stone-500 dark:text-stone-400">
+                                    <span data-i18n="tax">الضريبة (15%)</span>
+                                    <span id="cart-tax" class="font-semibold">0.00 ر.س</span>
+                                </div>
+                                <div class="flex justify-between text-base font-bold text-stone-900 dark:text-white pt-2 border-t border-stone-200 dark:border-stone-800">
+                                    <span data-i18n="total">الإجمالي</span>
+                                    <span id="cart-total" class="text-coffee-600 dark:text-coffee-400 text-lg">0.00 ر.س</span>
+                                </div>
+                            </div>
+
+                            <!-- Payment Method -->
+                            <div class="grid grid-cols-2 gap-2 pt-1">
+                                <button type="button" onclick="selectPaymentMethod('cash')" id="pay-cash" class="pay-method-btn flex items-center justify-center gap-2 py-2 px-3 rounded-xl border-2 border-coffee-600 bg-coffee-50 dark:bg-coffee-900/30 text-coffee-700 dark:text-coffee-300 text-xs font-bold transition-all">
+                                    <i data-lucide="banknote" class="w-4 h-4"></i>
+                                    <span data-i18n="cash">نقداً (كاش)</span>
+                                </button>
+                                <button type="button" onclick="selectPaymentMethod('card')" id="pay-card" class="pay-method-btn flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-xs font-bold transition-all">
+                                    <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                    <span data-i18n="card">بطاقة / شبكة</span>
+                                </button>
+                            </div>
+
+                            <button onclick="processCheckout()" id="checkout-btn" disabled class="w-full py-3.5 px-4 rounded-xl bg-coffee-600 hover:bg-coffee-700 disabled:bg-stone-300 dark:disabled:bg-stone-800 disabled:text-stone-500 text-white font-bold text-sm shadow-lg shadow-coffee-600/20 disabled:shadow-none transition-all flex items-center justify-center gap-2">
+                                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                <span data-i18n="completeOrder">إتمام الطلب وإصدار الفاتورة</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Floating Mobile Cart Button -->
+                    <div id="mobile-cart-bar" class="lg:hidden fixed bottom-16 inset-x-4 z-30 hidden">
+                        <button onclick="toggleMobileCart(true)" class="w-full py-3.5 px-5 rounded-2xl bg-coffee-700 text-white shadow-xl shadow-coffee-900/30 flex items-center justify-between font-bold text-sm">
+                            <div class="flex items-center gap-2.5">
+                                <span id="mobile-cart-count" class="bg-white text-coffee-800 w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold">0</span>
+                                <span data-i18n="viewCart">عرض الطلب الحالي</span>
+                            </div>
+                            <span id="mobile-cart-total">0.00 ر.س</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- ==================== 2. PRODUCTS MANAGEMENT VIEW ==================== -->
+                <section id="view-products" class="hidden p-4 lg:p-8 max-w-7xl mx-auto space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-stone-900 dark:text-white" data-i18n="productsTitle">إدارة قائمة المنتجات</h2>
+                            <p class="text-sm text-stone-500 dark:text-stone-400" data-i18n="productsSubtitle">إضافة، تعديل، أو إيقاف المنتجات المتوفرة في الكافيه</p>
+                        </div>
+                        <button onclick="openProductModal()" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white font-bold text-sm shadow-md shadow-coffee-600/20 transition-all">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                            <span data-i18n="addProduct">إضافة منتج جديد</span>
+                        </button>
+                    </div>
+
+                    <!-- Products Table Card -->
+                    <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-start border-collapse">
+                                <thead>
+                                    <tr class="border-b border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950/50 text-xs font-bold text-stone-500 dark:text-stone-400 uppercase">
+                                        <th class="py-4 px-5 text-start" data-i18n="colProduct">المنتج</th>
+                                        <th class="py-4 px-5 text-start" data-i18n="colCategory">التصنيف</th>
+                                        <th class="py-4 px-5 text-start" data-i18n="colPrice">السعر</th>
+                                        <th class="py-4 px-5 text-start" data-i18n="colStatus">الحالة</th>
+                                        <th class="py-4 px-5 text-end" data-i18n="colActions">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="products-table-body" class="divide-y divide-stone-100 dark:divide-stone-800 text-sm">
+                                    <!-- Rendered via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 3. REPORTS & ANALYTICS VIEW ==================== -->
+                <section id="view-reports" class="hidden p-4 lg:p-8 max-w-7xl mx-auto space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-stone-900 dark:text-white" data-i18n="reportsTitle">التقارير والأداء المالي</h2>
+                            <p class="text-sm text-stone-500 dark:text-stone-400" data-i18n="reportsSubtitle">ملخص المبيعات اليومية، الطلبات المكتملة، والمنتجات الأكثر طلباً</p>
+                        </div>
+                        <button onclick="exportReportsCSV()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-semibold text-sm transition-all">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span data-i18n="exportCsv">تصدير التقرير (CSV)</span>
+                        </button>
+                    </div>
+
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold text-stone-500 dark:text-stone-400" data-i18n="kpiRevenue">إجمالي المبيعات</span>
+                                <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <p id="stat-revenue" class="text-2xl font-extrabold text-stone-900 dark:text-white">0.00 ر.س</p>
+                            <span class="text-xs text-emerald-600 font-semibold mt-1 inline-block">+12.5% <span data-i18n="fromYesterday">عن الأمس</span></span>
+                        </div>
+
+                        <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold text-stone-500 dark:text-stone-400" data-i18n="kpiOrders">عدد الطلبات</span>
+                                <div class="w-9 h-9 rounded-xl bg-coffee-50 dark:bg-coffee-950/50 text-coffee-600 flex items-center justify-center">
+                                    <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <p id="stat-orders" class="text-2xl font-extrabold text-stone-900 dark:text-white">0</p>
+                            <span class="text-xs text-stone-400 mt-1 inline-block" data-i18n="completedToday">طلبات مكتملة اليوم</span>
+                        </div>
+
+                        <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold text-stone-500 dark:text-stone-400" data-i18n="kpiAvg">متوسط قيمة الفاتورة</span>
+                                <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 flex items-center justify-center">
+                                    <i data-lucide="trending-up" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <p id="stat-avg" class="text-2xl font-extrabold text-stone-900 dark:text-white">0.00 ر.س</p>
+                            <span class="text-xs text-stone-400 mt-1 inline-block" data-i18n="perOrder">لكل طلب</span>
+                        </div>
+
+                        <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold text-stone-500 dark:text-stone-400" data-i18n="kpiTopProduct">المنتج الأكثر مبيعاً</span>
+                                <div class="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 flex items-center justify-center">
+                                    <i data-lucide="award" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <p id="stat-top-product" class="text-lg font-extrabold text-stone-900 dark:text-white truncate">-</p>
+                            <span class="text-xs text-stone-400 mt-1 inline-block" data-i18n="bestSeller">الأعلى طلباً</span>
+                        </div>
+                    </div>
+
+                    <!-- Charts & Recent Orders -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Sales Chart -->
+                        <div class="lg:col-span-2 bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm">
+                            <h3 class="font-bold text-base text-stone-900 dark:text-white mb-4" data-i18n="salesChartTitle">تحليل المبيعات الأسبوعي</h3>
+                            <div class="relative h-64 w-full">
+                                <canvas id="salesChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Recent Orders Log -->
+                        <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm flex flex-col">
+                            <h3 class="font-bold text-base text-stone-900 dark:text-white mb-4" data-i18n="recentOrders">سجل أحدث الفواتير</h3>
+                            <div id="recent-orders-list" class="flex-1 overflow-y-auto space-y-3 max-h-64 pe-1">
+                                <!-- Rendered via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 4. ACCOUNT & SETTINGS VIEW ==================== -->
+                <section id="view-account" class="hidden p-4 lg:p-8 max-w-4xl mx-auto space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-stone-900 dark:text-white" data-i18n="accountTitle">الحساب وإعدادات المتجر</h2>
+                        <p class="text-sm text-stone-500 dark:text-stone-400" data-i18n="accountSubtitle">إدارة بيانات الكاشير، معلومات الكوفي شوب، والضرائب</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Profile Card -->
+                        <div class="bg-white dark:bg-stone-900 p-6 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm flex flex-col items-center text-center">
+                            <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-coffee-600 to-amber-500 text-white flex items-center justify-center text-2xl font-extrabold mb-3 shadow-lg">
+                                س م
+                            </div>
+                            <h3 id="profile-display-name" class="font-bold text-lg text-stone-900 dark:text-white">سارة المنصور</h3>
+                            <span class="px-3 py-1 rounded-full bg-coffee-100 dark:bg-coffee-900/40 text-coffee-700 dark:text-coffee-300 text-xs font-bold mt-1" data-i18n="roleManager">مدير الفرع / كاشير</span>
+                            
+                            <div class="w-full border-t border-stone-100 dark:border-stone-800 my-5 pt-4 space-y-2 text-xs text-stone-500 dark:text-stone-400">
+                                <div class="flex justify-between">
+                                    <span data-i18n="shiftStatus">حالة الوردية:</span>
+                                    <span class="text-emerald-600 font-bold" data-i18n="shiftActive">نشطة الآن</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span data-i18n="branchLabel">الفرع:</span>
+                                    <span class="font-semibold text-stone-700 dark:text-stone-200" data-i18n="branchMain">الفرع الرئيسي</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Settings Form -->
+                        <form onsubmit="saveSettings(event)" class="md:col-span-2 bg-white dark:bg-stone-900 p-6 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm space-y-4">
+                            <h3 class="font-bold text-base text-stone-900 dark:text-white border-b border-stone-100 dark:border-stone-800 pb-3" data-i18n="storeSettings">إعدادات الكوفي شوب والفواتير</h3>
+                            
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1.5" data-i18n="cashierNameLabel">اسم الموظف / الكاشير</label>
+                                    <input type="text" id="setting-cashier" value="سارة المنصور" required class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1.5" data-i18n="cafeNameLabel">اسم الكوفي شوب (يظهر بالفاتورة)</label>
+                                    <input type="text" id="setting-cafename" value="أروما كافيه - Aroma Cafe" required class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1.5" data-i18n="taxRateLabel">نسبة الضريبة (%)</label>
+                                    <input type="number" id="setting-tax" value="15" min="0" max="100" required class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1.5" data-i18n="currencyLabel">العملة</label>
+                                    <select id="setting-currency" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                                        <option value="ر.س">ريال سعودي (ر.س)</option>
+                                        <option value="$">دولار أمريكي ($)</option>
+                                        <option value="د.إ">درهم إماراتي (د.إ)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 dark:border-stone-800">
+                                <button type="button" onclick="resetDemoData()" class="px-4 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold transition-colors">
+                                    <span data-i18n="resetData">إعادة ضبط البيانات التجريبية</span>
+                                </button>
+                                <button type="submit" class="px-6 py-2.5 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white font-bold text-sm shadow-md shadow-coffee-600/20 transition-all">
+                                    <span data-i18n="saveChanges">حفظ التغييرات</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+            </main>
+
+            <!-- Mobile Bottom Navigation Bar -->
+            <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 flex items-center justify-around py-2 px-1 z-30">
+                <button onclick="switchTab('pos')" id="m-nav-pos" class="m-nav-btn flex flex-col items-center gap-1 p-1.5 rounded-xl text-coffee-600 dark:text-coffee-400 font-bold text-[11px] flex-1">
+                    <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    <span data-i18n="mPos">الطلبات</span>
+                </button>
+                <button onclick="switchTab('products')" id="m-nav-products" class="m-nav-btn flex flex-col items-center gap-1 p-1.5 rounded-xl text-stone-500 dark:text-stone-400 font-medium text-[11px] flex-1">
+                    <i data-lucide="cup-soda" class="w-5 h-5"></i>
+                    <span data-i18n="mProducts">المنتجات</span>
+                </button>
+                <button onclick="switchTab('reports')" id="m-nav-reports" class="m-nav-btn flex flex-col items-center gap-1 p-1.5 rounded-xl text-stone-500 dark:text-stone-400 font-medium text-[11px] flex-1">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    <span data-i18n="mReports">التقارير</span>
+                </button>
+                <button onclick="switchTab('account')" id="m-nav-account" class="m-nav-btn flex flex-col items-center gap-1 p-1.5 rounded-xl text-stone-500 dark:text-stone-400 font-medium text-[11px] flex-1">
+                    <i data-lucide="user-cog" class="w-5 h-5"></i>
+                    <span data-i18n="mAccount">الحساب</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD / EDIT PRODUCT ==================== -->
+    <div id="product-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 w-full max-w-md p-6 shadow-2xl transform transition-all">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800 mb-4">
+                <h3 id="product-modal-title" class="font-bold text-lg text-stone-900 dark:text-white" data-i18n="addProduct">إضافة منتج جديد</h3>
+                <button onclick="closeProductModal()" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveProductForm(event)" class="space-y-4">
+                <input type="hidden" id="prod-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1" data-i18n="prodNameAr">اسم المنتج (عربي)</label>
+                        <input type="text" id="prod-name-ar" required placeholder="مثال: سبانش لاتيه" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1" data-i18n="prodNameEn">اسم المنتج (إنجليزي)</label>
+                        <input type="text" id="prod-name-en" required placeholder="e.g. Spanish Latte" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1" data-i18n="colCategory">التصنيف</label>
+                        <select id="prod-category" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                            <option value="hot_coffee" data-i18n="catHot">قهوة ساخنة</option>
+                            <option value="cold_coffee" data-i18n="catCold">قهوة باردة</option>
+                            <option value="bakery" data-i18n="catBakery">مخبوزات وحلويات</option>
+                            <option value="tea" data-i18n="catTea">شاي ومشروبات</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1" data-i18n="colPrice">السعر</label>
+                        <input type="number" step="0.5" min="1" id="prod-price" required placeholder="18.00" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1" data-i18n="prodEmoji">أيقونة المنتج (Emoji)</label>
+                    <div class="flex gap-2 flex-wrap" id="emoji-selector">
+                        <button type="button" onclick="selectEmoji('☕')" class="emoji-btn w-10 h-10 rounded-xl bg-coffee-100 dark:bg-coffee-900/40 border-2 border-coffee-600 text-xl flex items-center justify-center">☕</button>
+                        <button type="button" onclick="selectEmoji('🧋')" class="emoji-btn w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-xl flex items-center justify-center">🧋</button>
+                        <button type="button" onclick="selectEmoji('🥐')" class="emoji-btn w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-xl flex items-center justify-center">🥐</button>
+                        <button type="button" onclick="selectEmoji('🍰')" class="emoji-btn w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-xl flex items-center justify-center">🍰</button>
+                        <button type="button" onclick="selectEmoji('🍵')" class="emoji-btn w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-xl flex items-center justify-center">🍵</button>
+                        <button type="button" onclick="selectEmoji('🍪')" class="emoji-btn w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-xl flex items-center justify-center">🍪</button>
+                    </div>
+                    <input type="hidden" id="prod-emoji" value="☕">
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="prod-available" checked class="w-4 h-4 accent-coffee-600 rounded">
+                    <label for="prod-available" class="text-sm font-medium text-stone-700 dark:text-stone-300" data-i18n="availableNow">متوفر حالياً للبيع</label>
+                </div>
+                <div class="flex justify-end gap-2 pt-4 border-t border-stone-100 dark:border-stone-800">
+                    <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 text-sm font-semibold" data-i18n="cancel">إلغاء</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white text-sm font-bold" data-i18n="save">حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: RECEIPT / INVOICE ==================== -->
+    <div id="receipt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div id="receipt-modal-content" class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 w-full max-w-sm p-6 shadow-2xl space-y-4">
+            <div class="text-center border-b border-dashed border-stone-300 dark:border-stone-700 pb-4">
+                <div class="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center mx-auto mb-2 no-print">
+                    <i data-lucide="check" class="w-6 h-6"></i>
+                </div>
+                <h3 id="rec-cafe-name" class="font-extrabold text-lg text-stone-900 dark:text-white">أروما كافيه</h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400" id="rec-date">2026-11-28 12:30 PM</p>
+                <p class="text-xs font-bold text-coffee-600 dark:text-coffee-400 mt-1" id="rec-id">#ORD-1001</p>
+            </div>
+
+            <div id="rec-items" class="space-y-2 text-xs border-b border-dashed border-stone-300 dark:border-stone-700 pb-4">
+                <!-- Receipt items injected here -->
+            </div>
+
+            <div class="space-y-1 text-xs">
+                <div class="flex justify-between text-stone-500">
+                    <span data-i18n="subtotal">المجموع الفرعي</span>
+                    <span id="rec-subtotal">0.00</span>
+                </div>
+                <div class="flex justify-between text-stone-500">
+                    <span data-i18n="tax">الضريبة</span>
+                    <span id="rec-tax">0.00</span>
+                </div>
+                <div class="flex justify-between text-base font-extrabold text-stone-900 dark:text-white pt-2">
+                    <span data-i18n="total">الإجمالي المدفوع</span>
+                    <span id="rec-total">0.00</span>
+                </div>
+            </div>
+
+            <div class="text-center text-[11px] text-stone-400 pt-2">
+                <p data-i18n="thankYou">شكراً لزيارتكم! نتمنى لكم يوماً سعيداً ☕</p>
+            </div>
+
+            <div class="flex gap-2 pt-2 no-print">
+                <button onclick="window.print()" class="flex-1 py-2.5 px-4 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span data-i18n="print">طباعة</span>
+                </button>
+                <button onclick="closeReceiptModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-coffee-600 hover:bg-coffee-700 text-white font-bold text-xs">
+                    <span data-i18n="newOrder">طلب جديد</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // ==================== 1. TRANSLATIONS (AR / EN) ====================
+        const i18n = {
+            ar: {
+                appName: "أروما كافيه",
+                appSubtitle: "نظام إدارة المبيعات",
+                navPos: "نقطة البيع (الطلبات)",
+                navProducts: "قائمة المنتجات",
+                navReports: "التقارير والمبيعات",
+                navAccount: "الحساب والإعدادات",
+                mPos: "الطلبات",
+                mProducts: "المنتجات",
+                mReports: "التقارير",
+                mAccount: "الحساب",
+                darkMode: "الوضع الداكن",
+                lightMode: "الوضع الفاتح",
+                posTitle: "قائمة الطلبات",
+                posSubtitle: "اختر المشروبات والمأكولات لإضافتها للفاتورة",
+                searchPlaceholder: "ابحث عن منتج...",
+                allCategories: "الكل",
+                catHot: "قهوة ساخنة",
+                catCold: "قهوة باردة",
+                catBakery: "مخبوزات وحلويات",
+                catTea: "شاي ومشروبات",
+                currentOrder: "الطلب الحالي",
+                dineIn: "محلي (طاولة)",
+                takeaway: "سفري (Takeaway)",
+                emptyCart: "السلة فارغة، اختر منتجات للبدء",
+                subtotal: "المجموع الفرعي",
+                tax: "الضريبة",
+                total: "الإجمالي",
+                cash: "نقداً (كاش)",
+                card: "بطاقة / شبكة",
+                completeOrder: "إتمام الطلب وإصدار الفاتورة",
+                viewCart: "عرض الطلب الحالي",
+                productsTitle: "إدارة قائمة المنتجات",
+                productsSubtitle: "إضافة، تعديل، أو إيقاف المنتجات المتوفرة في الكافيه",
+                addProduct: "إضافة منتج جديد",
+                editProduct: "تعديل المنتج",
+                colProduct: "المنتج",
+                colCategory: "التصنيف",
+                colPrice: "السعر",
+                colStatus: "الحالة",
+                colActions: "الإجراءات",
+                statusAvailable: "متوفر",
+                statusUnavailable: "غير متوفر",
+                prodNameAr: "اسم المنتج (عربي)",
+                prodNameEn: "اسم المنتج (إنجليزي)",
+                prodEmoji: "أيقونة المنتج (Emoji)",
+                availableNow: "متوفر حالياً للبيع",
+                cancel: "إلغاء",
+                save: "حفظ",
+                reportsTitle: "التقارير والأداء المالي",
+                reportsSubtitle: "ملخص المبيعات اليومية، الطلبات المكتملة، والمنتجات الأكثر طلباً",
+                exportCsv: "تصدير التقرير (CSV)",
+                kpiRevenue: "إجمالي المبيعات",
+                fromYesterday: "عن الأمس",
+                kpiOrders: "عدد الطلبات",
+                completedToday: "طلبات مكتملة",
+                kpiAvg: "متوسط قيمة الفاتورة",
+                perOrder: "لكل طلب",
+                kpiTopProduct: "المنتج الأكثر مبيعاً",
+                bestSeller: "الأعلى طلباً",
+                salesChartTitle: "تحليل المبيعات الأسبوعي",
+                recentOrders: "سجل أحدث الفواتير",
+                accountTitle: "الحساب وإعدادات المتجر",
+                accountSubtitle: "إدارة بيانات الكاشير، معلومات الكوفي شوب، والضرائب",
+                roleManager: "مدير الفرع / كاشير",
+                shiftStatus: "حالة الوردية:",
+                shiftActive: "نشطة الآن",
+                branchLabel: "الفرع:",
+                branchMain: "الفرع الرئيسي",
+                storeSettings: "إعدادات الكوفي شوب والفواتير",
+                cashierNameLabel: "اسم الموظف / الكاشير",
+                cafeNameLabel: "اسم الكوفي شوب (يظهر بالفاتورة)",
+                taxRateLabel: "نسبة الضريبة (%)",
+                currencyLabel: "العملة",
+                resetData: "إعادة ضبط البيانات التجريبية",
+                saveChanges: "حفظ التغييرات",
+                thankYou: "شكراً لزيارتكم! نتمنى لكم يوماً سعيداً ☕",
+                print: "طباعة",
+                newOrder: "طلب جديد",
+                toastAdded: "تمت إضافة المنتج للسلة",
+                toastOrderDone: "تم إتمام الطلب بنجاح!",
+                toastSaved: "تم حفظ التغييرات بنجاح",
+                toastDeleted: "تم حذف المنتج",
+                toastReset: "تمت استعادة البيانات الافتراضية"
+            },
+            en: {
+                appName: "Aroma Cafe",
+                appSubtitle: "POS & Cafe Management",
+                navPos: "Point of Sale (Orders)",
+                navProducts: "Products Menu",
+                navReports: "Reports & Analytics",
+                navAccount: "Account & Settings",
+                mPos: "Orders",
+                mProducts: "Menu",
+                mReports: "Reports",
+                mAccount: "Account",
+                darkMode: "Dark Mode",
+                lightMode: "Light Mode",
+                posTitle: "Order Menu",
+                posSubtitle: "Select drinks and pastries to add to the order",
+                searchPlaceholder: "Search products...",
+                allCategories: "All",
+                catHot: "Hot Coffee",
+                catCold: "Iced Coffee",
+                catBakery: "Bakery & Sweets",
+                catTea: "Tea & Drinks",
+                currentOrder: "Current Order",
+                dineIn: "Dine-in (Table)",
+                takeaway: "Takeaway",
+                emptyCart: "Cart is empty, select items to start",
+                subtotal: "Subtotal",
+                tax: "VAT Tax",
+                total: "Total",
+                cash: "Cash",
+                card: "Card / POS",
+                completeOrder: "Complete Order & Print Receipt",
+                viewCart: "View Current Order",
+                productsTitle: "Products Management",
+                productsSubtitle: "Add, edit, or toggle availability of cafe items",
+                addProduct: "Add New Product",
+                editProduct: "Edit Product",
+                colProduct: "Product",
+                colCategory: "Category",
+                colPrice: "Price",
+                colStatus: "Status",
+                colActions: "Actions",
+                statusAvailable: "Available",
+                statusUnavailable: "Out of Stock",
+                prodNameAr: "Product Name (Arabic)",
+                prodNameEn: "Product Name (English)",
+                prodEmoji: "Product Icon (Emoji)",
+                availableNow: "Available for sale",
+                cancel: "Cancel",
+                save: "Save",
+                reportsTitle: "Financial Reports & Analytics",
+                reportsSubtitle: "Summary of daily sales, completed orders, and top items",
+                exportCsv: "Export Report (CSV)",
+                kpiRevenue: "Total Revenue",
+                fromYesterday: "vs yesterday",
+                kpiOrders: "Total Orders",
+                completedToday: "Completed orders",
+                kpiAvg: "Average Order Value",
+                perOrder: "Per receipt",
+                kpiTopProduct: "Top Selling Item",
+                bestSeller: "Most ordered",
+                salesChartTitle: "Weekly Sales Overview",
+                recentOrders: "Recent Invoices",
+                accountTitle: "Account & Store Settings",
+                accountSubtitle: "Manage cashier profile, cafe details, and tax rates",
+                roleManager: "Branch Manager / Cashier",
+                shiftStatus: "Shift Status:",
+                shiftActive: "Active Now",
+                branchLabel: "Branch:",
+                branchMain: "Main Branch",
+                storeSettings: "Cafe & Receipt Settings",
+                cashierNameLabel: "Staff / Cashier Name",
+                cafeNameLabel: "Cafe Name (Shown on Receipt)",
+                taxRateLabel: "Tax Rate (%)",
+                currencyLabel: "Currency",
+                resetData: "Reset Demo Data",
+                saveChanges: "Save Changes",
+                thankYou: "Thank you for visiting! Have a wonderful day ☕",
+                print: "Print",
+                newOrder: "New Order",
+                toastAdded: "Added to order",
+                toastOrderDone: "Order completed successfully!",
+                toastSaved: "Changes saved successfully",
+                toastDeleted: "Product deleted",
+                toastReset: "Demo data restored"
+            }
+        };
+
+        // ==================== 2. INITIAL STATE & DATA ====================
+        const defaultProducts = [
+            { id: 1, nameAr: "إسبريسو مزدوج", nameEn: "Double Espresso", category: "hot_coffee", price: 12, emoji: "☕", available: true },
+            { id: 2, nameAr: "كابتشينو كلاسيك", nameEn: "Classic Cappuccino", category: "hot_coffee", price: 16, emoji: "☕", available: true },
+            { id: 3, nameAr: "فلات وايت", nameEn: "Flat White", category: "hot_coffee", price: 17, emoji: "☕", available: true },
+            { id: 4, nameAr: "آيس سبانش لاتيه", nameEn: "Iced Spanish Latte", category: "cold_coffee", price: 21, emoji: "🧋", available: true },
+            { id: 5, nameAr: "آيس أمريكانو", nameEn: "Iced Americano", category: "cold_coffee", price: 15, emoji: "🧋", available: true },
+            { id: 6, nameAr: "كولد برو", nameEn: "Cold Brew", category: "cold_coffee", price: 20, emoji: "🧋", available: true },
+            { id: 7, nameAr: "كرواسون زبدة فرنسي", nameEn: "Butter Croissant", category: "bakery", price: 14, emoji: "🥐", available: true },
+            { id: 8, nameAr: "تشيز كيك سان سيباستيان", nameEn: "San Sebastian Cheesecake", category: "bakery", price: 24, emoji: "🍰", available: true },
+            { id: 9, nameAr: "كوكيز شوكولاتة", nameEn: "Chocolate Chip Cookie", category: "bakery", price: 11, emoji: "🍪", available: true },
+            { id: 10, nameAr: "ماتشا لاتيه مثلج", nameEn: "Iced Matcha Latte", category: "tea", price: 22, emoji: "🍵", available: true },
+            { id: 11, nameAr: "شاي إنجليزي فاخر", nameEn: "English Breakfast Tea", category: "tea", price: 10, emoji: "🍵", available: true }
+        ];
+
+        const defaultOrders = [
+            { id: "ORD-1001", date: "10:15 AM", items: [{ nameAr: "آيس سبانش لاتيه", nameEn: "Iced Spanish Latte", qty: 2, price: 21 }], subtotal: 42, tax: 6.3, total: 48.3, method: "card" },
+            { id: "ORD-1002", date: "11:05 AM", items: [{ nameAr: "كابتشينو كلاسيك", nameEn: "Classic Cappuccino", qty: 1, price: 16 }, { nameAr: "كرواسون زبدة فرنسي", nameEn: "Butter Croissant", qty: 1, price: 14 }], subtotal: 30, tax: 4.5, total: 34.5, method: "cash" },
+            { id: "ORD-1003", date: "11:45 AM", items: [{ nameAr: "تشيز كيك سان سيباستيان", nameEn: "San Sebastian Cheesecake", qty: 2, price: 24 }, { nameAr: "فلات وايت", nameEn: "Flat White", qty: 2, price: 17 }], subtotal: 82, tax: 12.3, total: 94.3, method: "card" }
+        ];
+
+        let state = {
+            lang: 'ar',
+            theme: 'light', // Default is Light Mode as requested
+            activeTab: 'pos',
+            selectedCategory: 'all',
+            paymentMethod: 'cash',
+            cart: [],
+            products: JSON.parse(localStorage.getItem('cafe_products')) || defaultProducts,
+            orders: JSON.parse(localStorage.getItem('cafe_orders')) || defaultOrders,
+            settings: JSON.parse(localStorage.getItem('cafe_settings')) || {
+                cashier: 'سارة المنصور',
+                cafeName: 'أروما كافيه - Aroma Cafe',
+                taxRate: 15,
+                currency: 'ر.س'
+            }
+        };
+
+        let salesChartInstance = null;
+
+        // ==================== 3. INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            applySettingsToUI();
+            updateTranslations();
+            renderPosCategories();
+            renderPosMenu();
+            renderCart();
+            renderProductsTable();
+            renderReports();
+        });
+
+        function saveState() {
+            localStorage.setItem('cafe_products', JSON.stringify(state.products));
+            localStorage.setItem('cafe_orders', JSON.stringify(state.orders));
+            localStorage.setItem('cafe_settings', JSON.stringify(state.settings));
+        }
+
+        // ==================== 4. THEME & LANGUAGE TOGGLES ====================
+        function toggleTheme() {
+            const html = document.documentElement;
+            if (state.theme === 'light') {
+                state.theme = 'dark';
+                html.classList.add('dark');
+                html.classList.remove('light');
+            } else {
+                state.theme = 'light';
+                html.classList.remove('dark');
+                html.classList.add('light');
+            }
+            updateThemeIcons();
+            if (state.activeTab === 'reports') renderReports(); // Update chart colors
+        }
+
+        function updateThemeIcons() {
+            const isDark = state.theme === 'dark';
+            const iconName = isDark ? 'sun' : 'moon';
+            const textKey = isDark ? 'lightMode' : 'darkMode';
+
+            document.getElementById('theme-icon-desktop').setAttribute('data-lucide', iconName);
+            document.getElementById('theme-icon-mobile').setAttribute('data-lucide', iconName);
+            document.getElementById('theme-text-desktop').textContent = i18n[state.lang][textKey];
+            lucide.createIcons();
+        }
+
+        function toggleLanguage() {
+            state.lang = state.lang === 'ar' ? 'en' : 'ar';
+            const html = document.documentElement;
+            html.lang = state.lang;
+            html.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+
+            document.getElementById('lang-text-desktop').textContent = state.lang === 'ar' ? 'English' : 'العربية';
+            document.getElementById('lang-text-mobile').textContent = state.lang === 'ar' ? 'EN' : 'عربي';
+
+            updateTranslations();
+            updateThemeIcons();
+            renderPosCategories();
+            renderPosMenu();
+            renderCart();
+            renderProductsTable();
+            renderReports();
+        }
+
+        function updateTranslations() {
+            const dict = i18n[state.lang];
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) el.textContent = dict[key];
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (dict[key]) el.placeholder = dict[key];
+            });
+        }
+
+        // ==================== 5. NAVIGATION ====================
+        function switchTab(tabId) {
+            state.activeTab = tabId;
+            // Hide all sections
+            ['pos', 'products', 'reports', 'account'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+            });
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+            // Desktop Nav styling
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-coffee-600', 'text-white', 'shadow-sm');
+                btn.classList.add('text-stone-600', 'dark:text-stone-300', 'hover:bg-stone-100', 'dark:hover:bg-stone-800');
+            });
+            const activeDesktop = document.getElementById(`nav-${tabId}`);
+            activeDesktop.classList.add('bg-coffee-600', 'text-white', 'shadow-sm');
+            activeDesktop.classList.remove('text-stone-600', 'dark:text-stone-300', 'hover:bg-stone-100', 'dark:hover:bg-stone-800');
+
+            // Mobile Nav styling
+            document.querySelectorAll('.m-nav-btn').forEach(btn => {
+                btn.classList.remove('text-coffee-600', 'dark:text-coffee-400', 'font-bold');
+                btn.classList.add('text-stone-500', 'dark:text-stone-400', 'font-medium');
+            });
+            const activeMobile = document.getElementById(`m-nav-${tabId}`);
+            activeMobile.classList.add('text-coffee-600', 'dark:text-coffee-400', 'font-bold');
+            activeMobile.classList.remove('text-stone-500', 'dark:text-stone-400', 'font-medium');
+
+            // Update Mobile Header Title
+            const titleMap = { pos: 'navPos', products: 'navProducts', reports: 'navReports', account: 'navAccount' };
+            document.getElementById('mobile-page-title').textContent = i18n[state.lang][titleMap[tabId]];
+
+            if (tabId === 'reports') renderReports();
+            if (tabId === 'products') renderProductsTable();
+            updateMobileCartBar();
+        }
+
+        // ==================== 6. POS & CART LOGIC ====================
+        function renderPosCategories() {
+            const cats = [
+                { id: 'all', label: i18n[state.lang].allCategories },
+                { id: 'hot_coffee', label: i18n[state.lang].catHot },
+                { id: 'cold_coffee', label: i18n[state.lang].catCold },
+                { id: 'bakery', label: i18n[state.lang].catBakery },
+                { id: 'tea', label: i18n[state.lang].catTea },
+            ];
+            const container = document.getElementById('pos-categories');
+            container.innerHTML = cats.map(c => {
+                const active = state.selectedCategory === c.id;
+                return `
+                    <button onclick="selectCategory('${c.id}')" class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                        active 
+                        ? 'bg-coffee-600 text-white shadow-sm' 
+                        : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-800 hover:border-coffee-400'
+                    }">
+                        ${c.label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(catId) {
+            state.selectedCategory = catId;
+            renderPosCategories();
+            renderPosMenu();
+        }
+
+        function renderPosMenu() {
+            const query = document.getElementById('pos-search').value.toLowerCase().trim();
+            const grid = document.getElementById('pos-products-grid');
+            const curr = state.settings.currency;
+
+            const filtered = state.products.filter(p => {
+                if (!p.available) return false;
+                const matchCat = state.selectedCategory === 'all' || p.category === state.selectedCategory;
+                const matchSearch = p.nameAr.toLowerCase().includes(query) || p.nameEn.toLowerCase().includes(query);
+                return matchCat && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-stone-400 text-sm">${state.lang === 'ar' ? 'لا توجد منتجات مطابقة' : 'No matching products found'}</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                const name = state.lang === 'ar' ? p.nameAr : p.nameEn;
+                return `
+                    <div onclick="addToCart(${p.id})" class="group cursor-pointer bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200 dark:border-stone-800 hover:border-coffee-500 dark:hover:border-coffee-500 shadow-sm hover:shadow-md transition-all flex flex-col justify-between active:scale-95">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-coffee-50 dark:bg-stone-800 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition-transform">
+                                ${p.emoji}
+                            </div>
+                            <h4 class="font-bold text-sm text-stone-900 dark:text-white line-clamp-2 leading-snug">${name}</h4>
+                        </div>
+                        <div class="flex items-center justify-between mt-4 pt-2 border-t border-stone-100 dark:border-stone-800">
+                            <span class="font-extrabold text-sm text-coffee-600 dark:text-coffee-400">${p.price.toFixed(2)} ${curr}</span>
+                            <span class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 group-hover:bg-coffee-600 group-hover:text-white text-stone-600 dark:text-stone-300 flex items-center justify-center transition-colors">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function addToCart(productId) {
+            const product = state.products.find(p => p.id === productId);
+            if (!product) return;
+
+            const existing = state.cart.find(item => item.id === productId);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                state.cart.push({ ...product, qty: 1 });
+            }
+            renderCart();
+            showToast(i18n[state.lang].toastAdded);
+        }
+
+        function updateCartQty(productId, delta) {
+            const idx = state.cart.findIndex(item => item.id === productId);
+            if (idx === -1) return;
+
+            state.cart[idx].qty += delta;
+            if (state.cart[idx].qty <= 0) {
+                state.cart.splice(idx, 1);
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            state.cart = [];
+            renderCart();
+        }
+
+        function selectPaymentMethod(method) {
+            state.paymentMethod = method;
+            document.querySelectorAll('.pay-method-btn').forEach(btn => {
+                btn.className = "pay-method-btn flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-xs font-bold transition-all";
+            });
+            const activeBtn = document.getElementById(`pay-${method}`);
+            activeBtn.className = "pay-method-btn flex items-center justify-center gap-2 py-2 px-3 rounded-xl border-2 border-coffee-600 bg-coffee-50 dark:bg-coffee-900/30 text-coffee-700 dark:text-coffee-300 text-xs font-bold transition-all";
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items-container');
+            const curr = state.settings.currency;
+            const taxRate = parseFloat(state.settings.taxRate) / 100;
+            const nextOrderNum = `#ORD-${1001 + state.orders.length}`;
+            document.getElementById('order-number-display').textContent = nextOrderNum;
+
+            if (state.cart.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center py-10 text-stone-400">
+                        <i data-lucide="shopping-bag" class="w-12 h-12 mb-3 opacity-30"></i>
+                        <p class="text-xs font-medium">${i18n[state.lang].emptyCart}</p>
+                    </div>
+                `;
+                document.getElementById('cart-subtotal').textContent = `0.00 ${curr}`;
+                document.getElementById('cart-tax').textContent = `0.00 ${curr}`;
+                document.getElementById('cart-total').textContent = `0.00 ${curr}`;
+                document.getElementById('checkout-btn').disabled = true;
+                updateMobileCartBar();
+                lucide.createIcons();
+                return;
+            }
+
+            let subtotal = 0;
+            container.innerHTML = state.cart.map(item => {
+                const name = state.lang === 'ar' ? item.nameAr : item.nameEn;
+                const itemTotal = item.price * item.qty;
+                subtotal += itemTotal;
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-stone-50 dark:bg-stone-950/60 border border-stone-100 dark:border-stone-800">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-xl">${item.emoji}</span>
+                            <div class="truncate">
+                                <h5 class="font-bold text-xs text-stone-900 dark:text-white truncate">${name}</h5>
+                                <span class="text-[11px] text-coffee-600 dark:text-coffee-400 font-semibold">${itemTotal.toFixed(2)} ${curr}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-white dark:bg-stone-900 rounded-lg p-1 border border-stone-200 dark:border-stone-800">
+                            <button onclick="updateCartQty(${item.id}, -1)" class="w-6 h-6 rounded-md hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center text-stone-600 dark:text-stone-300 font-bold">-</button>
+                            <span class="w-5 text-center text-xs font-bold">${item.qty}</span>
+                            <button onclick="updateCartQty(${item.id}, 1)" class="w-6 h-6 rounded-md hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center text-stone-600 dark:text-stone-300 font-bold">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const tax = subtotal * taxRate;
+            const total = subtotal + tax;
+
+            document.getElementById('cart-subtotal').textContent = `${subtotal.toFixed(2)} ${curr}`;
+            document.getElementById('cart-tax').textContent = `${tax.toFixed(2)} ${curr}`;
+            document.getElementById('cart-total').textContent = `${total.toFixed(2)} ${curr}`;
+            document.getElementById('checkout-btn').disabled = false;
+
+            updateMobileCartBar(total);
+            lucide.createIcons();
+        }
+
+        function updateMobileCartBar(total = 0) {
+            const bar = document.getElementById('mobile-cart-bar');
+            const totalQty = state.cart.reduce((sum, item) => sum + item.qty, 0);
+            if (totalQty > 0 && state.activeTab === 'pos') {
+                bar.classList.remove('hidden');
+                document.getElementById('mobile-cart-count').textContent = totalQty;
+                document.getElementById('mobile-cart-total').textContent = `${total.toFixed(2)} ${state.settings.currency}`;
+            } else {
+                bar.classList.add('hidden');
+            }
+        }
+
+        function toggleMobileCart(show) {
+            const panel = document.getElementById('cart-panel');
+            if (show) {
+                panel.classList.remove('translate-y-full');
+            } else {
+                panel.classList.add('translate-y-full');
+            }
+        }
+
+        function processCheckout() {
+            if (state.cart.length === 0) return;
+
+            const curr = state.settings.currency;
+            const taxRate = parseFloat(state.settings.taxRate) / 100;
+            const subtotal = state.cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            const tax = subtotal * taxRate;
+            const total = subtotal + tax;
+            const orderId = `ORD-${1001 + state.orders.length}`;
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const newOrder = {
+                id: orderId,
+                date: timeStr,
+                items: JSON.parse(JSON.stringify(state.cart)),
+                subtotal,
+                tax,
+                total,
+                method: state.paymentMethod
+            };
+
+            state.orders.unshift(newOrder);
+            saveState();
+
+            // Populate Receipt Modal
+            document.getElementById('rec-cafe-name').textContent = state.settings.cafeName;
+            document.getElementById('rec-date').textContent = `${now.toLocaleDateString()} - ${timeStr}`;
+            document.getElementById('rec-id').textContent = `#${orderId}`;
+            document.getElementById('rec-items').innerHTML = newOrder.items.map(i => {
+                const name = state.lang === 'ar' ? i.nameAr : i.nameEn;
+                return `<div class="flex justify-between"><span>${i.qty}x ${name}</span><span class="font-semibold">${(i.price * i.qty).toFixed(2)} ${curr}</span></div>`;
+            }).join('');
+            document.getElementById('rec-subtotal').textContent = `${subtotal.toFixed(2)} ${curr}`;
+            document.getElementById('rec-tax').textContent = `${tax.toFixed(2)} ${curr}`;
+            document.getElementById('rec-total').textContent = `${total.toFixed(2)} ${curr}`;
+
+            // Clear cart & show receipt
+            state.cart = [];
+            renderCart();
+            toggleMobileCart(false);
+            document.getElementById('receipt-modal').classList.remove('hidden');
+            document.getElementById('receipt-modal').classList.add('flex');
+            showToast(i18n[state.lang].toastOrderDone);
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+            document.getElementById('receipt-modal').classList.remove('flex');
+        }
+
+        // ==================== 7. PRODUCTS CRUD LOGIC ====================
+        function getCategoryLabel(catKey) {
+            const map = { hot_coffee: 'catHot', cold_coffee: 'catCold', bakery: 'catBakery', tea: 'catTea' };
+            return i18n[state.lang][map[catKey]] || catKey;
+        }
+
+        function renderProductsTable() {
+            const tbody = document.getElementById('products-table-body');
+            const curr = state.settings.currency;
+
+            tbody.innerHTML = state.products.map(p => {
+                const name = state.lang === 'ar' ? p.nameAr : p.nameEn;
+                const statusBadge = p.available
+                    ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">${i18n[state.lang].statusAvailable}</span>`
+                    : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400">${i18n[state.lang].statusUnavailable}</span>`;
+
+                return `
+                    <tr class="hover:bg-stone-50 dark:hover:bg-stone-950/40 transition-colors">
+                        <td class="py-3.5 px-5">
+                            <div class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-xl bg-coffee-50 dark:bg-stone-800 flex items-center justify-center text-lg">${p.emoji}</span>
+                                <div>
+                                    <p class="font-bold text-stone-900 dark:text-white">${name}</p>
+                                    <p class="text-xs text-stone-400">${state.lang === 'ar' ? p.nameEn : p.nameAr}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-5 text-stone-600 dark:text-stone-300 font-medium">${getCategoryLabel(p.category)}</td>
+                        <td class="py-3.5 px-5 font-extrabold text-coffee-600 dark:text-coffee-400">${p.price.toFixed(2)} ${curr}</td>
+                        <td class="py-3.5 px-5">${statusBadge}</td>
+                        <td class="py-3.5 px-5 text-end">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="openProductModal(${p.id})" class="p-2 rounded-lg text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-coffee-600 transition-colors">
+                                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteProduct(${p.id})" class="p-2 rounded-lg text-stone-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openProductModal(id = null) {
+            const modal = document.getElementById('product-modal');
+            const title = document.getElementById('product-modal-title');
+            if (id) {
+                const p = state.products.find(item => item.id === id);
+                title.textContent = i18n[state.lang].editProduct;
+                document.getElementById('prod-id').value = p.id;
+                document.getElementById('prod-name-ar').value = p.nameAr;
+                document.getElementById('prod-name-en').value = p.nameEn;
+                document.getElementById('prod-category').value = p.category;
+                document.getElementById('prod-price').value = p.price;
+                document.getElementById('prod-available').checked = p.available;
+                selectEmoji(p.emoji);
+            } else {
+                title.textContent = i18n[state.lang].addProduct;
+                document.getElementById('prod-id').value = '';
+                document.getElementById('prod-name-ar').value = '';
+                document.getElementById('prod-name-en').value = '';
+                document.getElementById('prod-category').value = 'hot_coffee';
+                document.getElementById('prod-price').value = '';
+                document.getElementById('prod-available').checked = true;
+                selectEmoji('☕');
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+            document.getElementById('product-modal').classList.remove('flex');
+        }
+
+        function selectEmoji(emoji) {
+            document.getElementById('prod-emoji').value = emoji;
+            document.querySelectorAll('.emoji-btn').forEach(btn => {
+                if (btn.textContent.trim() === emoji) {
+                    btn.className = "emoji-btn w-10 h-10 rounded-xl bg-coffee-100 dark:bg-coffee-900/40 border-2 border-coffee-600 text-xl flex items-center justify-center";
+                } else {
+                    btn.className = "emoji-btn w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-xl flex items-center justify-center";
+                }
+            });
+        }
+
+        function saveProductForm(e) {
+            e.preventDefault();
+            const idVal = document.getElementById('prod-id').value;
+            const productData = {
+                id: idVal ? parseInt(idVal) : Date.now(),
+                nameAr: document.getElementById('prod-name-ar').value.trim(),
+                nameEn: document.getElementById('prod-name-en').value.trim(),
+                category: document.getElementById('prod-category').value,
+                price: parseFloat(document.getElementById('prod-price').value),
+                emoji: document.getElementById('prod-emoji').value,
+                available: document.getElementById('prod-available').checked
+            };
+
+            if (idVal) {
+                const idx = state.products.findIndex(p => p.id === parseInt(idVal));
+                if (idx !== -1) state.products[idx] = productData;
+            } else {
+                state.products.unshift(productData);
+            }
+
+            saveState();
+            renderProductsTable();
+            renderPosMenu();
+            closeProductModal();
+            showToast(i18n[state.lang].toastSaved);
+        }
+
+        function deleteProduct(id) {
+            state.products = state.products.filter(p => p.id !== id);
+            saveState();
+            renderProductsTable();
+            renderPosMenu();
+            showToast(i18n[state.lang].toastDeleted);
+        }
+
+        // ==================== 8. REPORTS & ANALYTICS ====================
+        function renderReports() {
+            const curr = state.settings.currency;
+            const totalRev = state.orders.reduce((sum, o) => sum + o.total, 0);
+            const totalOrders = state.orders.length;
+            const avgOrder = totalOrders > 0 ? totalRev / totalOrders : 0;
+
+            // Find top product
+            const itemCounts = {};
+            state.orders.forEach(o => {
+                o.items.forEach(i => {
+                    const key = state.lang === 'ar' ? i.nameAr : i.nameEn;
+                    itemCounts[key] = (itemCounts[key] || 0) + i.qty;
+                });
+            });
+            let topProduct = '-';
+            let maxQty = 0;
+            for (const [name, qty] of Object.entries(itemCounts)) {
+                if (qty > maxQty) {
+                    maxQty = qty;
+                    topProduct = `${name} (${qty})`;
+                }
+            }
+
+            document.getElementById('stat-revenue').textContent = `${totalRev.toFixed(2)} ${curr}`;
+            document.getElementById('stat-orders').textContent = totalOrders;
+            document.getElementById('stat-avg').textContent = `${avgOrder.toFixed(2)} ${curr}`;
+            document.getElementById('stat-top-product').textContent = topProduct;
+
+            // Recent Orders List
+            const list = document.getElementById('recent-orders-list');
+            list.innerHTML = state.orders.map(o => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-stone-50 dark:bg-stone-950/60 border border-stone-100 dark:border-stone-800">
+                    <div>
+                        <p class="font-bold text-xs text-stone-900 dark:text-white">#${o.id}</p>
+                        <span class="text-[11px] text-stone-400">${o.date} • ${o.items.length} ${state.lang === 'ar' ? 'أصناف' : 'items'}</span>
+                    </div>
+                    <span class="font-extrabold text-xs text-emerald-600 dark:text-emerald-400">${o.total.toFixed(2)} ${curr}</span>
+                </div>
+            `).join('');
+
+            renderChart();
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            if (salesChartInstance) salesChartInstance.destroy();
+
+            const isDark = state.theme === 'dark';
+            const textColor = isDark ? '#a8a29e' : '#57534e';
+            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+
+            const labels = state.lang === 'ar' 
+                ? ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'اليوم']
+                : ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Today'];
+
+            const todayTotal = state.orders.reduce((s, o) => s + o.total, 0);
+
+            salesChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: i18n[state.lang].kpiRevenue,
+                        data: [420, 580, 490, 610, 730, 890, Math.round(todayTotal)],
+                        backgroundColor: '#8a5a44',
+                        borderRadius: 8,
+                        barThickness: 24
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 11 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function exportReportsCSV() {
+            let csv = "Order ID,Time,Subtotal,Tax,Total,Payment Method\n";
+            state.orders.forEach(o => {
+                csv += `${o.id},${o.date},${o.subtotal.toFixed(2)},${o.tax.toFixed(2)},${o.total.toFixed(2)},${o.method}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `cafe_sales_report_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+        }
+
+        // ==================== 9. ACCOUNT & SETTINGS ====================
+        function applySettingsToUI() {
+            document.getElementById('setting-cashier').value = state.settings.cashier;
+            document.getElementById('setting-cafename').value = state.settings.cafeName;
+            document.getElementById('setting-tax').value = state.settings.taxRate;
+            document.getElementById('setting-currency').value = state.settings.currency;
+            document.getElementById('profile-display-name').textContent = state.settings.cashier;
+        }
+
+        function saveSettings(e) {
+            e.preventDefault();
+            state.settings.cashier = document.getElementById('setting-cashier').value.trim();
+            state.settings.cafeName = document.getElementById('setting-cafename').value.trim();
+            state.settings.taxRate = parseFloat(document.getElementById('setting-tax').value) || 0;
+            state.settings.currency = document.getElementById('setting-currency').value;
+
+            saveState();
+            applySettingsToUI();
+            renderPosMenu();
+            renderCart();
+            renderProductsTable();
+            showToast(i18n[state.lang].toastSaved);
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem('cafe_products');
+            localStorage.removeItem('cafe_orders');
+            localStorage.removeItem('cafe_settings');
+            state.products = JSON.parse(JSON.stringify(defaultProducts));
+            state.orders = JSON.parse(JSON.stringify(defaultOrders));
+            state.cart = [];
+            renderPosMenu();
+            renderCart();
+            renderProductsTable();
+            renderReports();
+            showToast(i18n[state.lang].toastReset);
+        }
+
+        // ==================== 10. TOAST NOTIFICATION ====================
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = "bg-stone-900 dark:bg-white text-white dark:text-stone-900 px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center justify-center gap-2 transform transition-all duration-300 translate-y-0 opacity-100";
+            toast.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2200);
+        }
+    </script>
+</body>
+</html>
